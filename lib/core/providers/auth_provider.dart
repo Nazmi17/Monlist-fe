@@ -11,32 +11,37 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus _status = AuthStatus.initial;
   User? _currentUser;
   String? _errorMessage;
+  bool _isInitialized = false;
 
-  AuthProvider({required AuthService authService})
-    : _authService = authService {
-    _initialize();
-  }
+  AuthProvider({required AuthService authService}) : _authService = authService;
 
   AuthStatus get status => _status;
   User? get currentUser => _currentUser;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
+  bool get isInitialized => _isInitialized;
 
-  Future<void> _initialize() async {
-    _status = AuthStatus.loading;
-    notifyListeners();
+  Future<void> initialize() async {
+    if (_isInitialized) return;
 
-    await _authService.initializeAuth();
-    final isLoggedIn = await _authService.isLoggedIn();
+    // Jangan set loading di awal untuk menghindari rebuild splash
+    try {
+      await _authService.initializeAuth();
+      final isLoggedIn = await _authService.isLoggedIn();
 
-    if (isLoggedIn) {
-      _currentUser = await _authService.getCurrentUser();
-      _status = AuthStatus.authenticated;
-    } else {
+      if (isLoggedIn) {
+        _currentUser = await _authService.getCurrentUser();
+        _status = AuthStatus.authenticated;
+      } else {
+        _status = AuthStatus.unauthenticated;
+      }
+    } catch (e) {
       _status = AuthStatus.unauthenticated;
+      _errorMessage = e.toString();
     }
 
-    notifyListeners();
+    _isInitialized = true;
+    // Tidak perlu notifyListeners() di sini untuk menghindari rebuild
   }
 
   Future<bool> register({

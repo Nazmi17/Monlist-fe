@@ -7,9 +7,11 @@ environment:
   sdk: ^3.9.2
 
 dependencies:
+  custom_navigation_bar: ^0.8.2
   flutter:
     sdk: flutter
   http: ^1.6.0
+  intl: ^0.20.2
   provider: ^6.1.5+1
   shared_preferences: ^2.5.3
 
@@ -20,3 +22,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/images/logo.png
+    - assets/images/bro1.png
+    - assets/images/bro2.png
+    - assets/images/bro3.png

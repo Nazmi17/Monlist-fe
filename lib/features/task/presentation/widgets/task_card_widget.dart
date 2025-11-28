@@ -1,0 +1,263 @@
+// lib/features/task/presentation/widgets/task_card_widget.dart
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/models/task.dart';
+
+class TaskCardWidget extends StatelessWidget {
+  final Task task;
+  final VoidCallback onTap;
+  final VoidCallback onToggleComplete;
+  final VoidCallback onDelete;
+
+  const TaskCardWidget({
+    super.key,
+    required this.task,
+    required this.onTap,
+    required this.onToggleComplete,
+    required this.onDelete,
+  });
+
+  Color _getPriorityColor() {
+    switch (task.priority) {
+      case Priority.HIGH:
+        return Colors.red;
+      case Priority.MEDIUM:
+        return Colors.orange;
+      case Priority.LOW:
+        return Colors.green;
+    }
+  }
+
+  Color _getBorderColor() {
+    switch (task.priority) {
+      case Priority.HIGH:
+        return Colors.red.withOpacity(0.5);
+      case Priority.MEDIUM:
+        return Colors.orange.withOpacity(0.5);
+      case Priority.LOW:
+        return Colors.green.withOpacity(0.5);
+    }
+  }
+
+  String _formatDate(DateTime date) {
+    return DateFormat('MMM dd').format(date);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1D1D1D),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _getBorderColor(), width: 1.5),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Folder name if exists
+                          if (task.folderId != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                'Study Group Project', // TODO: Get actual folder name
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
+                            ),
+                          // Task title
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  task.title,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    decoration: task.complete
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Edit icon
+                              Icon(
+                                Icons.edit,
+                                size: 16,
+                                color: Colors.grey[600],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          // Owner
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.person,
+                                size: 12,
+                                color: Colors.grey[600],
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Owner: Nazmi Romadoni',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          // Date range
+                          Row(
+                            children: [
+                              Text(
+                                'Start date: ',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              Text(
+                                _formatDate(task.startDate),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF8875FF),
+                                ),
+                              ),
+                              Text(
+                                ' - Due date: ',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              Text(
+                                _formatDate(task.dueDate),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF8875FF),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Checkbox and delete button
+                    Column(
+                      children: [
+                        // Checkbox
+                        GestureDetector(
+                          onTap: onToggleComplete,
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: task.complete
+                                  ? Colors.green
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: task.complete
+                                    ? Colors.green
+                                    : Colors.grey[600]!,
+                                width: 2,
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: task.complete
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 16,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // Delete button
+                        GestureDetector(
+                          onTap: onDelete,
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                // Completed badge
+                if (task.complete)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Icon(
+                                Icons.check_circle,
+                                size: 14,
+                                color: Colors.green,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'Completed',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
