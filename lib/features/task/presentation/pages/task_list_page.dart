@@ -80,7 +80,6 @@ class _TaskListPageState extends State<TaskListPage> {
       final itemLeft = 16.0 + selectedIndex * itemExtent;
       final itemCenter = itemLeft + 30.0;
       final targetOffset = itemCenter - (screenWidth / 2);
-
       _dateScrollController.animateTo(
         targetOffset.clamp(0.0, _dateScrollController.position.maxScrollExtent),
         duration: const Duration(milliseconds: 300),
@@ -93,7 +92,6 @@ class _TaskListPageState extends State<TaskListPage> {
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final taskProvider = context.watch<TaskProvider>();
-
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
       appBar: AppBar(
@@ -139,7 +137,6 @@ class _TaskListPageState extends State<TaskListPage> {
                   ],
                 ),
               );
-
               if (shouldLogout == true && mounted) {
                 await authProvider.logout();
                 if (mounted) {
@@ -165,7 +162,6 @@ class _TaskListPageState extends State<TaskListPage> {
               itemBuilder: (context, index) {
                 final date = _getDates()[index];
                 final isSelected = _isSameDay(date, _selectedDate);
-
                 return GestureDetector(
                   onTap: () {
                     setState(() {
@@ -222,7 +218,6 @@ class _TaskListPageState extends State<TaskListPage> {
               },
             ),
           ),
-
           // Filter Chips
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -273,7 +268,6 @@ class _TaskListPageState extends State<TaskListPage> {
               ),
             ),
           ),
-
           // Task List
           Expanded(
             child: taskProvider.isLoading
@@ -292,8 +286,46 @@ class _TaskListPageState extends State<TaskListPage> {
                         onTap: () {
                           // TODO: Navigate to task detail
                         },
-                        onToggleComplete: () {
-                          taskProvider.toggleTaskComplete(task.id);
+                        onToggleComplete: () async {
+                          // Panggil toggle dan tunggu hasil
+                          final success = await taskProvider.toggleTaskComplete(
+                            task.id,
+                          );
+                          if (success) {
+                            // Debug print (bisa dihapus nanti)
+                            print(
+                              'Toggle success for task ${task.id}. Complete now: ${task.complete}',
+                            );
+                            print('Current filter: $_selectedFilter');
+                            print('Total tasks: ${taskProvider.tasks.length}');
+                            print(
+                              'Filtered tasks: ${_getFilteredTasks(taskProvider.tasks).length}',
+                            );
+
+                            // Jika task sekarang complete dan filter 'In Progress', auto-switch ke 'All'
+                            if (task.complete &&
+                                _selectedFilter == 'In Progress') {
+                              setState(() {
+                                _selectedFilter = 'All';
+                              });
+                              // Tampilkan snackbar untuk info
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Task completed! Switched to "All" filter to keep it visible.',
+                                  ),
+                                  duration: Duration(seconds: 3),
+                                ),
+                              );
+                            }
+                          } else {
+                            // Handle error jika toggle gagal (opsional)
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Failed to update task.'),
+                              ),
+                            );
+                          }
                         },
                         onDelete: () async {
                           final shouldDelete = await showDialog<bool>(
@@ -324,7 +356,6 @@ class _TaskListPageState extends State<TaskListPage> {
                               ],
                             ),
                           );
-
                           if (shouldDelete == true) {
                             taskProvider.deleteTask(task.id);
                           }

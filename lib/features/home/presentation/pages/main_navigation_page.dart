@@ -32,10 +32,10 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           // TODO: Navigate to add task/folder based on current page
           if (_currentIndex == 0) {
             // Add Task
-            Navigator.pushNamed(context, '/add-task');
+            Navigator.pushNamed(context, '/add-folder');
           } else if (_currentIndex == 1) {
             // Add Folder
-            Navigator.pushNamed(context, '/add-folder');
+            Navigator.pushNamed(context, '/add-task');
           }
         },
         backgroundColor: const Color(0xFF8875FF),

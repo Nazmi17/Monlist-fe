@@ -4,6 +4,8 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/home/presentation/pages/main_navigation_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/task/presentation/pages/add_task_page.dart';
+import '../../features/folder/presentation/pages/add_folder_page.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -23,6 +25,10 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const RegisterPage());
       case home:
         return MaterialPageRoute(builder: (_) => const MainNavigationPage());
+      case addTask:
+        return MaterialPageRoute(builder: (_) => const AddTaskPage());
+      case addFolder:
+        return MaterialPageRoute(builder: (_) => const AddFolderPage());
       // TODO: Add routes for add task and add folder
       default:
         return MaterialPageRoute(
