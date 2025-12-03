@@ -19,22 +19,34 @@ class TaskListPage extends StatefulWidget {
 class _TaskListPageState extends State<TaskListPage> {
   DateTime _selectedDate = DateTime.now();
   String _selectedFilter = 'All';
-  late ScrollController _dateScrollController;
+  List<Task> _filteredTasks = []; // Tambah variable untuk cache filtered tasks
 
   @override
   void initState() {
     super.initState();
-    _dateScrollController = ScrollController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TaskProvider>().fetchTasks();
-      _scrollToSelected();
+      final taskProvider = context.read<TaskProvider>();
+      taskProvider.fetchTasks();
+      taskProvider.addListener(
+        _updateFilteredTasks,
+      ); // Listener untuk update filter saat provider berubah
+      _updateFilteredTasks(); // Init filtered tasks
     });
   }
 
   @override
   void dispose() {
-    _dateScrollController.dispose();
+    context.read<TaskProvider>().removeListener(
+      _updateFilteredTasks,
+    ); // Clean up listener
     super.dispose();
+  }
+
+  void _updateFilteredTasks() {
+    final tasks = context.read<TaskProvider>().tasks;
+    setState(() {
+      _filteredTasks = _getFilteredTasks(tasks);
+    });
   }
 
   List<DateTime> _getDates() {
@@ -69,29 +81,81 @@ class _TaskListPageState extends State<TaskListPage> {
     }
   }
 
-  void _scrollToSelected() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final today = DateTime.now();
-      final diff = _selectedDate.difference(today).inDays;
-      final selectedIndex = diff + 2;
-      const itemExtent = 72.0;
-      final screenWidth = MediaQuery.of(context).size.width;
-      final itemLeft = 16.0 + selectedIndex * itemExtent;
-      final itemCenter = itemLeft + 30.0;
-      final targetOffset = itemCenter - (screenWidth / 2);
-      _dateScrollController.animateTo(
-        targetOffset.clamp(0.0, _dateScrollController.position.maxScrollExtent),
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    });
+  Future<void> _showLogoutDialog(
+    BuildContext context,
+    AuthProvider authProvider,
+  ) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1D1D1D),
+        title: const Text('Logout', style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'Are you sure you want to logout?',
+          style: TextStyle(color: Colors.grey),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Logout', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout == true) {
+      await authProvider.logout();
+      if (context.mounted) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.login,
+          (route) => false,
+        );
+      }
+    }
+  }
+
+  Future<void> _showDeleteDialog(
+    BuildContext context,
+    TaskProvider taskProvider,
+    int taskId,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1D1D1D),
+        title: const Text('Delete Task', style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'Are you sure you want to delete this task?',
+          style: TextStyle(color: Colors.grey),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      await taskProvider.deleteTask(taskId);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final taskProvider = context.watch<TaskProvider>();
+
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
       appBar: AppBar(
@@ -108,42 +172,7 @@ class _TaskListPageState extends State<TaskListPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: Colors.white),
-            onPressed: () async {
-              // Show logout confirmation
-              final shouldLogout = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: const Color(0xFF1D1D1D),
-                  title: const Text(
-                    'Logout',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  content: const Text(
-                    'Are you sure you want to logout?',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text(
-                        'Logout',
-                        style: TextStyle(color: Colors.red),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-              if (shouldLogout == true && mounted) {
-                await authProvider.logout();
-                if (mounted) {
-                  Navigator.pushReplacementNamed(context, AppRoutes.login);
-                }
-              }
-            },
+            onPressed: () => _showLogoutDialog(context, authProvider),
           ),
         ],
       ),
@@ -155,19 +184,18 @@ class _TaskListPageState extends State<TaskListPage> {
             color: const Color(0xFF1D1D1D),
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: ListView.builder(
-              controller: _dateScrollController,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: _getDates().length,
               itemBuilder: (context, index) {
                 final date = _getDates()[index];
                 final isSelected = _isSameDay(date, _selectedDate);
+
                 return GestureDetector(
                   onTap: () {
                     setState(() {
                       _selectedDate = date;
                     });
-                    _scrollToSelected();
                   },
                   child: Container(
                     width: 60,
@@ -218,6 +246,7 @@ class _TaskListPageState extends State<TaskListPage> {
               },
             ),
           ),
+
           // Filter Chips
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -233,6 +262,7 @@ class _TaskListPageState extends State<TaskListPage> {
                     onTap: () {
                       setState(() {
                         _selectedFilter = filter;
+                        _updateFilteredTasks(); // Update filtered saat ganti filter
                       });
                     },
                     child: Container(
@@ -268,98 +298,52 @@ class _TaskListPageState extends State<TaskListPage> {
               ),
             ),
           ),
+
           // Task List
           Expanded(
             child: taskProvider.isLoading
                 ? const Center(
                     child: CircularProgressIndicator(color: Color(0xFF8875FF)),
                   )
-                : _getFilteredTasks(taskProvider.tasks).isEmpty
+                : _filteredTasks
+                      .isEmpty // Gunakan _filteredTasks
                 ? const EmptyTaskWidget()
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _getFilteredTasks(taskProvider.tasks).length,
+                    itemCount: _filteredTasks.length, // Gunakan _filteredTasks
                     itemBuilder: (context, index) {
-                      final task = _getFilteredTasks(taskProvider.tasks)[index];
+                      final task =
+                          _filteredTasks[index]; // Gunakan _filteredTasks
                       return TaskCardWidget(
                         task: task,
                         onTap: () {
                           // TODO: Navigate to task detail
                         },
                         onToggleComplete: () async {
-                          // Panggil toggle dan tunggu hasil
-                          final success = await taskProvider.toggleTaskComplete(
-                            task.id,
-                          );
-                          if (success) {
-                            // Debug print (bisa dihapus nanti)
-                            print(
-                              'Toggle success for task ${task.id}. Complete now: ${task.complete}',
-                            );
-                            print('Current filter: $_selectedFilter');
-                            print('Total tasks: ${taskProvider.tasks.length}');
-                            print(
-                              'Filtered tasks: ${_getFilteredTasks(taskProvider.tasks).length}',
-                            );
-
-                            // Jika task sekarang complete dan filter 'In Progress', auto-switch ke 'All'
-                            if (task.complete &&
-                                _selectedFilter == 'In Progress') {
+                          if (!task.complete) {
+                            // Hanya handle jika akan jadi complete
+                            final success = await taskProvider
+                                .toggleTaskComplete(task.id);
+                            if (success && _selectedFilter == 'In Progress') {
                               setState(() {
-                                _selectedFilter = 'All';
+                                _selectedFilter = 'All'; // Auto switch ke All
+                                _updateFilteredTasks(); // Update filtered
                               });
-                              // Tampilkan snackbar untuk info
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(
-                                    'Task completed! Switched to "All" filter to keep it visible.',
+                                    'Task completed! Switched to All filter to view it.',
                                   ),
-                                  duration: Duration(seconds: 3),
                                 ),
                               );
                             }
                           } else {
-                            // Handle error jika toggle gagal (opsional)
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Failed to update task.'),
-                              ),
-                            );
+                            // Jika sudah complete, toggle balik tanpa switch filter
+                            await taskProvider.toggleTaskComplete(task.id);
                           }
                         },
-                        onDelete: () async {
-                          final shouldDelete = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              backgroundColor: const Color(0xFF1D1D1D),
-                              title: const Text(
-                                'Delete Task',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                              content: const Text(
-                                'Are you sure you want to delete this task?',
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, true),
-                                  child: const Text(
-                                    'Delete',
-                                    style: TextStyle(color: Colors.red),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (shouldDelete == true) {
-                            taskProvider.deleteTask(task.id);
-                          }
-                        },
+                        onDelete: () =>
+                            _showDeleteDialog(context, taskProvider, task.id),
                       );
                     },
                   ),
