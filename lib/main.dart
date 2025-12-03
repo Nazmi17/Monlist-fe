@@ -51,6 +51,8 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Provide ApiService globally
+        Provider<ApiService>.value(value: ApiService()),
         ChangeNotifierProvider(
           create: (_) => AuthProvider(authService: authService),
         ),

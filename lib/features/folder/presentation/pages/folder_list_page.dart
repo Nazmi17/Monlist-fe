@@ -18,9 +18,12 @@ class _FolderListPageState extends State<FolderListPage> {
   @override
   void initState() {
     super.initState();
+    // Use addPostFrameCallback with mounted check
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FolderProvider>().fetchFolders();
-      context.read<TaskProvider>().fetchTasks();
+      if (mounted) {
+        context.read<FolderProvider>().fetchFolders();
+        context.read<TaskProvider>().fetchTasks();
+      }
     });
   }
 
